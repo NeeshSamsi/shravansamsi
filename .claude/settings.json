@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git reset:*)",
+      "Bash(vercel:*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Edit(./apps/web/**)"
+    ]
+  }
+}
