@@ -1,17 +1,24 @@
 name: shravansamsi
 icon: null
 processes:
-  Next.js:
-    command: npm run dev
+  Web:
+    command: pnpm dev:web
     working_dir: null
-    auto_start: true
-    auto_restart: true
+    auto_start: false
+    auto_restart: false
     restart_when_changed: []
     env: {}
-  Slicemachine:
-    command: npm slicemachine
+  Slice Machine:
+    command: pnpm --filter shravansamsi slicemachine
     working_dir: null
-    auto_start: true
-    auto_restart: true
+    auto_start: false
+    auto_restart: false
+    restart_when_changed: []
+    env: {}
+  Admin:
+    command: pnpm dev:admin
+    working_dir: null
+    auto_start: false
+    auto_restart: false
     restart_when_changed: []
     env: {}

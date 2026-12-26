@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Keeps web on exactly what it already used, now that admin adds packages of its own.
+overrides:
+  # Slice Machine stays on zod 3. Admin uses zod 4.
+  "@anthropic-ai/claude-agent-sdk>zod": 3.25.76
+  # Next 14 would otherwise pick up admin's Playwright as an optional extra.
+  "next@14>@playwright/test": "-"
