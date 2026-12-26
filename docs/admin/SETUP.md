@@ -69,6 +69,13 @@ The free database sleeps after 5 minutes without visitors, so the first page aft
 5. Under **Settings**, **Git**, set **Ignored Build Step** to **Only build production**. Pull requests are checked by GitHub instead, and they never touch the real database.
 6. Under **Settings**, **Domains**, add `admin.shravansamsi.com`. If Vercel shows a DNS record, add it where the domain is managed.
 
+**No access to the domain yet?** Use the project's `.vercel.app` address until then:
+
+1. In Google, add `https://<the address>/api/auth/callback/google` as a second redirect URI.
+2. In Vercel, set `BETTER_AUTH_URL` to `https://<the address>` and redeploy.
+
+Use the short address listed under **Settings**, **Domains**. Every deployment also gets a longer one of its own, and sign-in doesn't work on those. When the domain is ready, set `BETTER_AUTH_URL` back to `https://admin.shravansamsi.com`, redeploy, and remove the extra redirect URI.
+
 ## 5. Create the backup store
 
 1. In the new project, open **Storage**, **Create Storage**, **Blob**.

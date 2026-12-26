@@ -2,7 +2,7 @@
 
 Tick items as they are finished and tested. Add a dated line to the log at the end of each phase. Anyone opening this file should know where things stand within a minute.
 
-**Now:** the app is built and tested: 265 unit tests and 54 end-to-end tests. Both dev servers start in Solo. Neesh is working through [`SETUP.md`](SETUP.md).
+**Now:** the app is built and tested: 266 unit tests and 54 end-to-end tests. Both dev servers start in Solo. Neesh is working through [`SETUP.md`](SETUP.md).
 
 ## Phases
 
@@ -75,15 +75,15 @@ Tick items as they are finished and tested. Add a dated line to the log at the e
 
 Things only Neesh can do. [`SETUP.md`](SETUP.md) has the steps for the ones about hosting.
 
-- [ ] **The GitHub repo is already public.** This list had that as a later step. `pnpm check:private` passes on the files, and the same check over every past version of every file up to 5 MB, on all branches and stashes, found nothing
+- [x] The GitHub repo is public. `pnpm check:private` passes, and the same check over the git history found nothing
 - [x] In Solo, trust the Admin and Web processes and start them once
-- [ ] `apps/web/public/sitemap.xml` has new dates in it. Web's own build rewrote them while it was being checked. To undo that: `git show HEAD:public/sitemap.xml > apps/web/public/sitemap.xml`
-- [ ] **Vercel, before `main` is pushed:** in the existing shravansamsi.com project, set Root Directory to `apps/web`. Otherwise the next deployment of the live site fails.
-- [ ] New Vercel project for `apps/admin`, with the domain `admin.shravansamsi.com`
-- [ ] Neon database
-- [ ] Google sign-in credentials
-- [ ] Private Vercel Blob store
-- [ ] Environment variables
+- [x] Vercel: Root Directory of the existing project set to `apps/web`. `main` is pushed and shravansamsi.com still works
+- [x] New Vercel project for `apps/admin`, with its environment variables
+- [x] Neon database
+- [x] Google sign-in credentials
+- [x] Private Vercel Blob store
+- [x] The domain `admin.shravansamsi.com`. DNS is at Cloudflare now, and the sign-in page loads on it
+- [ ] Run the backup once from Vercel and check that a file appears
 - [ ] Shravan's details, typed into Settings once the site is live. The signature file is at `.private/signature.svg`
 
 ## Decisions made while building
@@ -120,6 +120,10 @@ Things only Neesh can do. [`SETUP.md`](SETUP.md) has the steps for the ones abou
 | 2026-12-26 | One database address, the direct one | Neon says migrations need it, and two people don't need pooling |
 | 2026-12-26 | Backups stay on Vercel Cron | It works on the free plan. Vercel now calls it legacy and will move it to Schedules, with no date yet. Then `crons` in `vercel.json` becomes `schedules` |
 | 2026-12-26 | The Google sign-in stays in Testing | Google asks for a homepage and a privacy policy before publishing. Its testing limits don't apply to apps that only ask for name, email and profile |
+| 2026-12-26 | `pnpm --filter admin seed 300` fills the local database with invented invoices over three financial years | Neesh wanted to see the home page with a lot in it. It never uses `DATABASE_URL`, so it can't reach a real database |
+| 2026-12-26 | The app runs in Singapore, set in `apps/admin/vercel.json` | The database is there. Vercel's default is Washington, so every query crossed the world |
+| 2026-12-26 | Lists of invoices leave out the signature | It is about 9 KB and is copied to every invoice, so 300 invoices fetched almost 3 MB on every visit |
+| 2026-12-26 | No pagination or infinite scroll on the home page | 300 invoices are a 58 KB download, and Cmd+F can find anything. If it gets slow at about 1,000, show the latest financial year and a button for each older one |
 | 2026-12-26 | Hovers, fields and the version switch change over 150 ms. Dialogs, menus, tooltips, messages and errors fade in over 150 to 200 ms. Nothing moves when the computer asks for less motion | Neesh asked for small transitions. The times are in one place, `globals.css` |
 | 2026-12-26 | The end-to-end tests run with reduced motion, apart from `motion.spec.ts` | A test never reads a colour halfway through a fade |
 | 2026-12-26 | The end-to-end tests start one app per test, each with an empty database | They can run at the same time without getting in each other's way |
@@ -141,3 +145,4 @@ Add questions here with the choice you went with, so work never stops.
 - 2026-12-26: Data, sign-in, settings, editor, preview, home and backups done. Every screen compared with its picture: positions are within 1 to 3 px. The comparison also turned up a rule under Particulars that could disappear, and a hairline of amber around the name. Both are fixed. So is an invoice without items, which could be downloaded with a total of zero.
 - 2026-12-26: End-to-end tests for every flow and error state, axe on every page, the restore script run for real, CI and `SETUP.md`. Waiting for Neesh to trust the dev servers in Solo.
 - 2026-12-26: Neesh tried the app and is doing the setup. Transitions added to hovers and to things that open.
+- 2026-12-26: Pushed to `main`. The website moved without problems. Neesh set up Neon, Google, Vercel and Blob. The domain and the first backup are left.
