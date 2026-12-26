@@ -2,7 +2,7 @@
 
 import { Download, LogOut, Plus, Settings } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState, useSyncExternalStore } from "react"
+import { memo, useCallback, useState, useSyncExternalStore } from "react"
 import { MessageArea, useMessage } from "@/components/message"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -49,14 +49,25 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
     else show({ type: "error", title: "Couldn’t export the CSV", detail: "Check your connection and try again." })
   }
 
-  const download = async ({ id, number, clientName }: ListedInvoice) => {
-    clear()
-    const name = pdfFileName(number, clientName)
-    const file = await downloadPdf(id, "dark", name)
-    if (file.ok) show(pdfDownloaded("dark", name))
-    else if (file.reason === "signed-out") location.assign("/sign-in")
-    else show(pdfFailed)
-  }
+  // These two stay the same function, so a message or the dialog doesn't redraw the list.
+  const download = useCallback(
+    async ({ id, number, clientName }: ListedInvoice) => {
+      clear()
+      const name = pdfFileName(number, clientName)
+      const file = await downloadPdf(id, "dark", name)
+      if (file.ok) show(pdfDownloaded("dark", name))
+      else if (file.reason === "signed-out") location.assign("/sign-in")
+      else show(pdfFailed)
+    },
+    [clear, show],
+  )
+  const askToDelete = useCallback(
+    (invoice: ListedInvoice) => {
+      clear()
+      setDeleting(invoice)
+    },
+    [clear],
+  )
 
   const nextSeq = (highest[financialYearOf(now)] ?? 0) + 1
   return (
@@ -100,30 +111,14 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
               </span>
             </div>
           </div>
-          {groupByMonth(invoices, now, prefix).map((month) => (
-            <div role="rowgroup" key={month.key} className={month.startsYear ? "mt-9" : ""}>
-              <div role="row" className="border-light flex items-end gap-6 border-b px-4 pt-5.5 pb-2.5">
-                <div role="rowheader" className="w-42">
-                  <h2 className="display text-[20px] font-extrabold whitespace-nowrap">{month.name}</h2>
-                </div>
-                <span role="cell" className="text-muted text-[14px] leading-none">
-                  {month.series}
-                </span>
-              </div>
-              {month.isNow && <NewInvoiceRow day={ordinal(parts(now).day)} number={formatSeq(nextSeq)} />}
-              {month.invoices.map((invoice) => (
-                <InvoiceRow
-                  key={invoice.id}
-                  invoice={invoice}
-                  onDownload={() => download(invoice)}
-                  onDelete={() => {
-                    clear()
-                    setDeleting(invoice)
-                  }}
-                />
-              ))}
-            </div>
-          ))}
+          <Months
+            invoices={invoices}
+            now={now}
+            prefix={prefix}
+            nextSeq={nextSeq}
+            onDownload={download}
+            onDelete={askToDelete}
+          />
         </div>
       </main>
       {deleting && (
@@ -154,6 +149,42 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
     </>
   )
 }
+
+type MonthsProps = Pick<HomeProps, "invoices" | "prefix"> & {
+  now: string
+  nextSeq: number
+  onDownload: (invoice: ListedInvoice) => Promise<void>
+  onDelete: (invoice: ListedInvoice) => void
+}
+
+/** All the rows. There can be hundreds, so they are only drawn again when they change. */
+const Months = memo(function Months({ invoices, now, prefix, nextSeq, onDownload, onDelete }: MonthsProps) {
+  return (
+    <>
+      {groupByMonth(invoices, now, prefix).map((month) => (
+        <div role="rowgroup" key={month.key} className={month.startsYear ? "mt-9" : ""}>
+          <div role="row" className="border-light flex items-end gap-6 border-b px-4 pt-5.5 pb-2.5">
+            <div role="rowheader" className="w-42">
+              <h2 className="display text-[20px] font-extrabold whitespace-nowrap">{month.name}</h2>
+            </div>
+            <span role="cell" className="text-muted text-[14px] leading-none">
+              {month.series}
+            </span>
+          </div>
+          {month.isNow && <NewInvoiceRow day={ordinal(parts(now).day)} number={formatSeq(nextSeq)} />}
+          {month.invoices.map((invoice) => (
+            <InvoiceRow
+              key={invoice.id}
+              invoice={invoice}
+              onDownload={() => onDownload(invoice)}
+              onDelete={() => onDelete(invoice)}
+            />
+          ))}
+        </div>
+      ))}
+    </>
+  )
+})
 
 /** The amber frame. It stays still, and the page scrolls away underneath it. */
 function Frame() {
