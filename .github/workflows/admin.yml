@@ -1,0 +1,43 @@
+name: Admin
+
+on:
+  pull_request:
+    paths:
+      - "apps/admin/**"
+      - ".github/workflows/admin.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter admin lint
+      - run: pnpm --filter admin typecheck
+      - run: pnpm --filter admin test
+      - run: pnpm --filter admin build
+      - run: pnpm --filter admin exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter admin test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: end-to-end-report
+          path: apps/admin/playwright-report
+          retention-days: 7
