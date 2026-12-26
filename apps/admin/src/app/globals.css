@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Montserrat";
+  font-weight: 400;
+  font-display: block;
+  src: url("../../assets/fonts/web/Montserrat-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-weight: 500;
+  font-display: block;
+  src: url("../../assets/fonts/web/Montserrat-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-weight: 600;
+  font-display: block;
+  src: url("../../assets/fonts/web/Montserrat-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-weight: 700;
+  font-display: block;
+  src: url("../../assets/fonts/web/Montserrat-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Montserrat";
+  font-weight: 800;
+  font-display: block;
+  src: url("../../assets/fonts/web/Montserrat-800.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Darker Grotesque";
+  font-weight: 700;
+  font-display: block;
+  src: url("../../assets/fonts/web/DarkerGrotesque-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Darker Grotesque";
+  font-weight: 800;
+  font-display: block;
+  src: url("../../assets/fonts/web/DarkerGrotesque-800.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Darker Grotesque";
+  font-weight: 900;
+  font-display: block;
+  src: url("../../assets/fonts/web/DarkerGrotesque-900.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Montserrat", sans-serif;
+  --font-display: "Darker Grotesque", sans-serif;
+
+  --color-light: #fff8e8;
+  --color-dark: #0d0900;
+  --color-accent: #ffc038;
+  --color-accent-hover: #ffd06b;
+  --color-accent-pressed: #db9f1f;
+  --color-canvas: #18140e;
+  --color-raised: #281e0c;
+  --color-pressed: #342d20;
+  --color-line: #4a4436;
+  --color-button-border: #736b5a;
+  --color-muted: #c5bba6;
+  --color-danger: #ff7461;
+  --color-line-on-light: #c9c4ba;
+  --color-accent-on-light: #b57a00;
+  --color-danger-on-light: #c4321f;
+
+  /* Hovers use the default. Things that open get one of the animations, and fade out faster than they came. */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 100ms ease-in forwards;
+  --animate-drop-in: drop-in 150ms ease-out;
+  --animate-rise-in: rise-in 200ms ease-out;
+  --animate-grow-in: grow-in 150ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes grow-in {
+    from {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --field-line: var(--color-line);
+    --field-active: var(--color-accent);
+    --field-danger: var(--color-danger);
+  }
+  .light-paper {
+    --field-line: var(--color-line-on-light);
+    --field-active: var(--color-accent-on-light);
+    --field-danger: var(--color-danger-on-light);
+  }
+  html {
+    background: var(--color-dark);
+    color: var(--color-light);
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Covers every transition and animation, the drag and drop library's too. Not quite 0, so end events still fire. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Darker Grotesque is always uppercase, tight and trimmed to the height of its capitals. */
+@utility display {
+  font-family: var(--font-display);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
+}
+
+/* Shown only for the keyboard. */
+@utility focusable {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+}
+
+/*
+ * A field: a line underneath that turns amber on hover, red with an error, and into a box while typing.
+ * The colours are variables, because the white invoice has its own.
+ */
+@utility field {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px -8px 0;
+    border: 2px solid var(--field-active);
+    border-radius: 2px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease-out;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--field-line);
+    pointer-events: none;
+    transition-property: height, background-color, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  &:hover::after {
+    height: 2px;
+    background: var(--field-active);
+  }
+  &[data-error="true"]::after {
+    height: 2px;
+    background: var(--field-danger);
+  }
+  &:focus-within::before,
+  &[data-open="true"]::before {
+    opacity: 1;
+  }
+  &:focus-within::after,
+  &[data-open="true"]::after {
+    opacity: 0;
+  }
+  & :is(input, textarea, button) {
+    position: relative;
+    outline: none;
+  }
+  & ::placeholder {
+    color: inherit;
+    opacity: 0.6;
+  }
+}
+
+/* The invoice at 1.3 times its size, centred. Below 1440 px it moves left, so messages don't cover it. */
+@utility paper-column {
+  width: 773.5px;
+  margin-left: max(40px, min(50% - 386.75px, 100% - 1107px));
+}

@@ -1,0 +1,237 @@
+"use client"
+
+import { Download, LogOut, Plus, Settings } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState, useSyncExternalStore } from "react"
+import { MessageArea, useMessage } from "@/components/message"
+import { Button, ButtonLink } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog } from "@/components/ui/dialog"
+import { ordinal, parts, today } from "@/domain/dates"
+import { pdfFileName } from "@/domain/file-names"
+import { financialYearOf, formatNumber, formatSeq } from "@/domain/invoice-number"
+import { downloadCsv, downloadPdf } from "../files"
+import { pdfDownloaded, pdfFailed } from "../messages"
+import { signOut } from "../sign-in/google"
+import { InvoiceRow, type ListedInvoice, ROW } from "./invoice-row"
+import { groupByMonth } from "./months"
+
+type HomeProps = {
+  invoices: ListedInvoice[]
+  prefix: string
+  /** The highest number used in each financial year. */
+  highest: Record<number, number>
+  /** Only until the browser says what day it is. */
+  serverToday: string
+}
+
+const HEADING = "display text-[18px] font-bold"
+
+const never = () => () => undefined
+
+export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
+  const now = useSyncExternalStore(never, today, () => serverToday)
+  const router = useRouter()
+  const { message, show, clear } = useMessage()
+  const [deleting, setDeleting] = useState<ListedInvoice | null>(null)
+  const [exporting, setExporting] = useState(false)
+
+  const exportCsv = async () => {
+    setExporting(true)
+    clear()
+    const name = `Shravan Samsi invoices ${now}.csv`
+    const file = await downloadCsv(now, name)
+    setExporting(false)
+    if (file.ok) {
+      const count = invoices.length === 1 ? "1 invoice exported" : `${invoices.length} invoices exported`
+      show({ type: "success", title: count, detail: name })
+    } else if (file.reason === "signed-out") location.assign("/sign-in")
+    else show({ type: "error", title: "Couldn’t export the CSV", detail: "Check your connection and try again." })
+  }
+
+  const download = async ({ id, number, clientName }: ListedInvoice) => {
+    clear()
+    const name = pdfFileName(number, clientName)
+    const file = await downloadPdf(id, "dark", name)
+    if (file.ok) show(pdfDownloaded("dark", name))
+    else if (file.reason === "signed-out") location.assign("/sign-in")
+    else show(pdfFailed)
+  }
+
+  const nextSeq = (highest[financialYearOf(now)] ?? 0) + 1
+  return (
+    <>
+      <Frame />
+      <main className="mx-auto max-w-396 px-12 pt-27 pb-20 xl:px-18">
+        <div className="flex items-center justify-between">
+          <h1 className="display text-[72px] font-black">Invoices</h1>
+          <div className="flex gap-3">
+            {invoices.length > 0 && (
+              <Button variant="ghost" icon={Download} loading={exporting} onClick={exportCsv}>
+                Export CSV
+              </Button>
+            )}
+            <ButtonLink variant="ghost" icon={Settings} href="/settings">
+              Settings
+            </ButtonLink>
+            <Button variant="ghost" icon={LogOut} onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
+        </div>
+
+        <div role="table" aria-label="Invoices" className="mt-9">
+          <div role="rowgroup">
+            <div role="row" className={`${ROW} border-light border-b pb-3`}>
+              <span role="columnheader" className={HEADING}>
+                Date
+              </span>
+              <span role="columnheader" className={HEADING}>
+                No.
+              </span>
+              <span role="columnheader" className={HEADING}>
+                Client
+              </span>
+              <span role="columnheader" className={`${HEADING} text-right`}>
+                Amount
+              </span>
+              <span role="columnheader" className="w-[190px] xl:w-auto">
+                <span className="sr-only">Actions</span>
+              </span>
+            </div>
+          </div>
+          {groupByMonth(invoices, now, prefix).map((month) => (
+            <div role="rowgroup" key={month.key} className={month.startsYear ? "mt-9" : ""}>
+              <div role="row" className="border-light flex items-end gap-6 border-b px-4 pt-5.5 pb-2.5">
+                <div role="rowheader" className="w-42">
+                  <h2 className="display text-[20px] font-extrabold whitespace-nowrap">{month.name}</h2>
+                </div>
+                <span role="cell" className="text-muted text-[14px] leading-none">
+                  {month.series}
+                </span>
+              </div>
+              {month.isNow && <NewInvoiceRow day={ordinal(parts(now).day)} number={formatSeq(nextSeq)} />}
+              {month.invoices.map((invoice) => (
+                <InvoiceRow
+                  key={invoice.id}
+                  invoice={invoice}
+                  onDownload={() => download(invoice)}
+                  onDelete={() => {
+                    clear()
+                    setDeleting(invoice)
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </main>
+      {deleting && (
+        <DeleteDialog
+          number={formatNumber(deleting.number)}
+          onKeep={() => setDeleting(null)}
+          onDelete={async () => {
+            const answer = await fetch(`/api/invoices/${deleting.id}`, { method: "DELETE" }).catch(() => null)
+            if (answer?.status === 401) return location.assign("/sign-in")
+            setDeleting(null)
+            router.refresh()
+            const number = formatNumber(deleting.number)
+            if (answer?.ok)
+              show({ type: "success", title: `${number} deleted`, detail: "Your next invoice will use this number." })
+            else
+              show({
+                type: "error",
+                title: `Couldn’t delete ${number}`,
+                detail:
+                  answer?.status === 409
+                    ? "It isn’t the newest invoice any more."
+                    : "Check your connection and try again.",
+              })
+          }}
+        />
+      )}
+      <MessageArea message={message} onDismiss={clear} edge="home" />
+    </>
+  )
+}
+
+/** The amber frame. It stays still, and the page scrolls away underneath it. */
+function Frame() {
+  return (
+    <div
+      aria-hidden
+      className="border-accent pointer-events-none fixed inset-4 z-10 border-8 shadow-[0_0_0_16px_var(--color-dark)]"
+    >
+      <p className="display bg-dark absolute -top-2 -left-2 pr-[13px] pb-3 text-[56px] font-black whitespace-nowrap">
+        Shravan Samsi
+      </p>
+    </div>
+  )
+}
+
+function NewInvoiceRow({ day, number }: { day: string; number: string }) {
+  return (
+    <div role="row" className={`${ROW} group hover:bg-raised relative mt-2 mb-1 h-14 items-center transition-colors`}>
+      <svg
+        aria-hidden
+        className="stroke-muted group-hover:stroke-accent pointer-events-none absolute inset-0 size-full overflow-visible transition-[stroke,stroke-width] group-hover:stroke-[1.5]"
+      >
+        <rect
+          x="0.5"
+          y="0.5"
+          rx="2"
+          fill="none"
+          strokeDasharray="6 6"
+          className="h-[calc(100%-1px)] w-[calc(100%-1px)]"
+        />
+      </svg>
+      <span role="cell" className="text-muted group-hover:text-light text-[14px] transition-colors">
+        {day}
+      </span>
+      <span role="cell" className="text-muted group-hover:text-light text-[14px] transition-colors">
+        {number}
+      </span>
+      <span role="cell" className="flex">
+        <a
+          href="/invoices/new"
+          className="text-accent focus-visible:after:outline-accent flex items-center gap-2 outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-2"
+        >
+          <Plus aria-hidden className="size-5" />
+          <span className="display text-[20px] font-bold">New invoice</span>
+        </a>
+      </span>
+    </div>
+  )
+}
+
+type DeleteDialogProps = { number: string; onKeep: () => void; onDelete: () => Promise<void> }
+
+function DeleteDialog({ number, onKeep, onDelete }: DeleteDialogProps) {
+  const [notSent, setNotSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  return (
+    <Dialog
+      title={`Delete ${number}?`}
+      text="Only delete this invoice if you haven’t sent it to anyone. Its number will be used again for your next invoice, so a sent copy would leave two invoices with the same number."
+      onClose={onKeep}
+      buttons={
+        <>
+          <Button onClick={onKeep}>Keep invoice</Button>
+          <Button
+            variant="danger"
+            disabled={!notSent}
+            loading={busy}
+            onClick={() => {
+              setBusy(true)
+              void onDelete()
+            }}
+          >
+            Delete invoice
+          </Button>
+        </>
+      }
+    >
+      <Checkbox label="I haven’t sent this invoice to anyone" checked={notSent} onChange={setNotSent} />
+    </Dialog>
+  )
+}
