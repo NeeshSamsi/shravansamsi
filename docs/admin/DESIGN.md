@@ -65,9 +65,11 @@ Corners are 2 px everywhere. Buttons are 40 px high.
 
 **Home row.** 68 px high, padding 12 16, gap 24, 1 px `line` underneath, `raised` on hover. Columns: day 168, number 120, client fills the rest, amount 130 right-aligned, actions 326. Actions, gap 8: Preview (127), Edit (95), download (40 × 40), bin (40 × 40, 1 px `danger`). Disabled icon buttons are at 45%. An empty slot stays where the bin would be, so the columns line up.
 
-**New invoice row.** 56 px high plus 8 above and 4 below, padding 16, dashed 6 6 in `muted`. Plus and label are amber. Hover: `raised` fill, 1.5 px amber dashes, cream text.
+**New invoice row.** 56 px high plus 12 above and 4 below, padding 16, dashed 6 6 in `muted`. Plus and label are amber. Hover: `raised` fill, 1.5 px amber dashes, cream text.
 
-**Month heading.** Padding 22 16 10, 1 px `light` underneath. Month in a 168 px column, series beside it at 14 in `muted`. The column headings appear once, above the first month.
+**Month heading.** Padding 22 16 16, 1 px `light` underneath, then 12 before the first row. There is 28 more above it (64 when a new financial year starts), except for the first month. Month in a 168 px column, series beside it in the same style. The column headings appear once, above the first month.
+
+**Home header.** The title and its buttons, the column headings and the month stay while the list scrolls. It sticks after 32 px and is 226 high. Each month's heading stays until the next one pushes it away. New invoice scrolls away with the list. On windows less than 640 high, nothing sticks.
 
 **Calendar.** 312 px wide, padding 16. Days are 38 × 36 with gap 2, week starts on Sunday. Selected day amber with dark text. Days of other months at 40%.
 

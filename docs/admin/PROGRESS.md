@@ -2,7 +2,7 @@
 
 Tick items as they are finished and tested. Add a dated line to the log at the end of each phase. Anyone opening this file should know where things stand within a minute.
 
-**Now:** the app is built and tested: 266 unit tests and 54 end-to-end tests. Both dev servers start in Solo. Neesh is working through [`SETUP.md`](SETUP.md).
+**Now:** the app is built and tested: 266 unit tests and 57 end-to-end tests. Both dev servers start in Solo. Neesh is working through [`SETUP.md`](SETUP.md).
 
 ## Phases
 
@@ -124,6 +124,10 @@ Things only Neesh can do. [`SETUP.md`](SETUP.md) has the steps for the ones abou
 | 2026-12-26 | The app runs in Singapore, set in `apps/admin/vercel.json` | The database is there. Vercel's default is Washington, so every query crossed the world |
 | 2026-12-26 | Lists of invoices leave out the signature | It is about 9 KB and is copied to every invoice, so 300 invoices fetched almost 3 MB on every visit |
 | 2026-12-26 | No pagination or infinite scroll on the home page | 300 invoices are a 58 KB download, and Cmd+F can find anything. If it gets slow at about 1,000, show the latest financial year and a button for each older one |
+| 2026-12-26 | Home: more space above each month, the series in the month's style, and names and work cut off after two lines | Neesh asked for it after seeing a long list. It replaces the pictures there |
+| 2026-12-26 | Home opens where it was left in that tab, and stays dark until the list is in place | The Invoices button always went to the top |
+| 2026-12-26 | On Back, home and the preview are updated where they are. The editor and settings still load again | Loading again made the page jump. Those two hold what was typed, so an old copy isn't safe |
+| 2026-12-26 | The home header stays, and each month's heading pushes the last one out. New invoice scrolls away | With New invoice in the header, the month had to be written twice, and it looked untidy. Neesh chose this |
 | 2026-12-26 | Hovers, fields and the version switch change over 150 ms. Dialogs, menus, tooltips, messages and errors fade in over 150 to 200 ms. Nothing moves when the computer asks for less motion | Neesh asked for small transitions. The times are in one place, `globals.css` |
 | 2026-12-26 | The end-to-end tests run with reduced motion, apart from `motion.spec.ts` | A test never reads a colour halfway through a fade |
 | 2026-12-26 | The end-to-end tests start one app per test, each with an empty database | They can run at the same time without getting in each other's way |
