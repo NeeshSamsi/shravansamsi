@@ -143,3 +143,44 @@ test("a page the browser kept is updated where it is, without loading again", as
   await expect(page.getByRole("row").filter({ hasText: "Renamed Films" })).toBeVisible()
   expect(await page.evaluate(() => "kept" in window)).toBe(true)
 })
+
+test("the header stays, with the month he is looking at", async ({ page, ready }) => {
+  for (const month of ["10", "11", "12"])
+    for (let day = 10; day < 20; day++) await ready.invoice({ date: `2026-${month}-${day}` })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+
+  // All the way down in small steps: every name is there once, and the one in the header belongs to the first row.
+  const problems = await page.evaluate(async () => {
+    const wrong: string[] = []
+    const months = [...document.querySelectorAll("h2")].map((h2) => h2.closest("[role=rowgroup]")!)
+    const end = document.documentElement.scrollHeight - innerHeight
+    for (let y = 0; y <= end; y += 9) {
+      scrollTo(0, y)
+      await new Promise((done) => requestAnimationFrame(done))
+      const names = [...document.querySelectorAll("[role=table] *")]
+        .filter((el) => !el.children.length && /^\w+ 2026$/.test(el.textContent))
+        .map((el) => el.textContent)
+      if (new Set(names).size !== names.length) wrong.push(`${y}: a name is there twice`)
+      if (y < 40) continue
+      const heading = document.elementFromPoint(900, 200)?.closest("[role=rowgroup]")
+      const row = document.elementFromPoint(900, 230)?.closest("[role=rowgroup]")
+      if (!heading || !months.includes(heading)) wrong.push(`${y}: no month in the header`)
+      // While one pushes the other, the lower one can be the next month's heading.
+      else if (row !== heading && row !== months[months.indexOf(heading) + 1]) wrong.push(`${y}: the wrong month`)
+    }
+    return wrong
+  })
+  expect(problems).toEqual([])
+  await expect(page.getByRole("heading", { name: "Invoices" })).toBeInViewport()
+  await expect(page.getByRole("heading", { name: "October 2026" })).toBeInViewport()
+  await expect(page.getByRole("link", { name: "New invoice" })).not.toBeInViewport()
+
+  // Moving through the rows with the keyboard never leaves one hidden behind the header.
+  await page.getByRole("link", { name: "Preview SS/005/26-27" }).focus()
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press("Shift+Tab")
+    const y = await page.evaluate(() => document.activeElement!.getBoundingClientRect().top)
+    expect(y).toBeGreaterThan(226)
+  }
+})

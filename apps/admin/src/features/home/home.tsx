@@ -28,6 +28,9 @@ type HomeProps = {
 
 const HEADING = "display text-[18px] font-bold"
 
+/** The parts of the header that stay while the list scrolls under them. Each one's top is where the last one ends. */
+const STAYS = "bg-dark z-3 tall:sticky"
+
 const never = () => () => undefined
 
 export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
@@ -75,8 +78,8 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
     <>
       <KeepPlace>
         <Frame />
-        <main className="mx-auto max-w-396 px-12 pt-27 pb-20 xl:px-18">
-          <div className="flex items-center justify-between">
+        <main className="mx-auto max-w-396 px-12 pb-20 xl:px-18">
+          <div className={`${STAYS} -top-8 flex h-46 items-start justify-between pt-27`}>
             <h1 className="display text-[72px] font-black">Invoices</h1>
             <div className="flex gap-3">
               {invoices.length > 0 && (
@@ -93,9 +96,9 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
             </div>
           </div>
 
-          <div role="table" aria-label="Invoices" className="mt-9">
-            <div role="rowgroup">
-              <div role="row" className={`${ROW} border-light border-b pb-3`}>
+          <div role="table" aria-label="Invoices">
+            <div role="rowgroup" className={`${STAYS} top-38`}>
+              <div role="row" className={`${ROW} border-light h-6 border-b`}>
                 <span role="columnheader" className={HEADING}>
                   Date
                 </span>
@@ -160,20 +163,28 @@ type MonthsProps = Pick<HomeProps, "invoices" | "prefix"> & {
   onDelete: (invoice: ListedInvoice) => void
 }
 
-/** All the rows. There can be hundreds, so they are only drawn again when they change. */
+/**
+ * All the rows. There can be hundreds, so they are only drawn again when they change. Each month's heading stays
+ * under the column names until the next one pushes it away. The space between months is inside the earlier one, so
+ * the next heading follows right behind.
+ */
 const Months = memo(function Months({ invoices, now, prefix, nextSeq, onDownload, onDelete }: MonthsProps) {
-  return (
-    <>
-      {groupByMonth(invoices, now, prefix).map((month) => (
-        <div role="rowgroup" key={month.key} className={month.startsYear ? "mt-9" : ""}>
-          <div role="row" className="border-light flex items-end gap-6 border-b px-4 pt-5.5 pb-2.5">
-            <div role="rowheader" className="w-42">
-              <h2 className="display text-[20px] font-extrabold whitespace-nowrap">{month.name}</h2>
-            </div>
-            <span role="cell" className="text-muted text-[14px] leading-none">
-              {month.series}
-            </span>
+  return groupByMonth(invoices, now, prefix).map((month, index, all) => {
+    const next = all[index + 1]
+    return (
+      <div role="rowgroup" key={month.key}>
+        <div
+          role="row"
+          className="border-light bg-dark tall:sticky top-44 z-2 flex h-12.5 items-end gap-6 border-b px-4 pb-4"
+        >
+          <div role="rowheader" className="w-42">
+            <h2 className="display text-[20px] font-extrabold whitespace-nowrap">{month.name}</h2>
           </div>
+          <span role="cell" className="display text-[20px] font-extrabold whitespace-nowrap">
+            {month.series}
+          </span>
+        </div>
+        <div className={`pt-3 ${!next ? "" : next.startsYear ? "pb-16" : "pb-7"}`}>
           {month.isNow && <NewInvoiceRow day={ordinal(parts(now).day)} number={formatSeq(nextSeq)} />}
           {month.invoices.map((invoice) => (
             <InvoiceRow
@@ -184,9 +195,9 @@ const Months = memo(function Months({ invoices, now, prefix, nextSeq, onDownload
             />
           ))}
         </div>
-      ))}
-    </>
-  )
+      </div>
+    )
+  })
 })
 
 /** The amber frame. It stays still, and the page scrolls away underneath it. */
@@ -205,7 +216,7 @@ function Frame() {
 
 function NewInvoiceRow({ day, number }: { day: string; number: string }) {
   return (
-    <div role="row" className={`${ROW} group hover:bg-raised relative mt-2 mb-1 h-14 items-center transition-colors`}>
+    <div role="row" className={`${ROW} group hover:bg-raised relative mb-1 h-14 items-center transition-colors`}>
       <svg
         aria-hidden
         className="stroke-muted group-hover:stroke-accent pointer-events-none absolute inset-0 size-full overflow-visible transition-[stroke,stroke-width] group-hover:stroke-[1.5]"

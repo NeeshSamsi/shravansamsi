@@ -49,6 +49,9 @@
   src: url("../../assets/fonts/web/DarkerGrotesque-900.woff2") format("woff2");
 }
 
+/* Enough height for a header that stays. */
+@custom-variant tall (@media (min-height: 40rem));
+
 @theme {
   --font-sans: "Montserrat", sans-serif;
   --font-display: "Darker Grotesque", sans-serif;

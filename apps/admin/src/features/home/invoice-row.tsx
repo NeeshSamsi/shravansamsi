@@ -42,7 +42,7 @@ export function InvoiceRow({ invoice, onDownload, onDelete }: InvoiceRowProps) {
   return (
     <div
       role="row"
-      className={`${ROW} group border-line hover:bg-raised relative min-h-17 items-center border-b py-3 transition-colors`}
+      className={`${ROW} group border-line hover:bg-raised relative min-h-17 items-center border-b py-3 transition-colors [&_a]:scroll-mt-64 [&_button]:scroll-mt-64`}
     >
       <div role="cell" className="text-[14px]">
         {ordinal(parts(invoice.date).day)}
@@ -54,11 +54,13 @@ export function InvoiceRow({ invoice, onDownload, onDelete }: InvoiceRowProps) {
         <a
           href={`/invoices/${id}/preview`}
           tabIndex={-1}
-          className={`block text-[15px] font-semibold wrap-anywhere after:absolute after:inset-0 ${clientName ? "" : "text-muted"}`}
+          className={`line-clamp-2 text-[15px] font-semibold wrap-anywhere after:absolute after:inset-0 ${clientName ? "" : "text-muted"}`}
         >
           {clientName || "No client yet"}
         </a>
-        {invoice.summary && <p className="text-muted mt-[3px] text-[13px] wrap-anywhere">{invoice.summary}</p>}
+        {invoice.summary && (
+          <p className="text-muted mt-[3px] line-clamp-2 text-[13px] wrap-anywhere">{invoice.summary}</p>
+        )}
       </div>
       <div role="cell" className="text-right text-[15px] font-semibold whitespace-nowrap">
         {invoice.amount}
