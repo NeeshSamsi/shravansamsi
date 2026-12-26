@@ -29,6 +29,9 @@ export type Sender = {
   youtube: string
 }
 
+/** His details without the signature. Lists leave it out, because it is far bigger than the rest of an invoice. */
+export type SenderDetails = Omit<Sender, "signature">
+
 export type InvoiceContent = {
   date: string
   currency: Currency

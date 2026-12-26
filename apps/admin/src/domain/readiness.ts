@@ -1,5 +1,5 @@
 import { gstinError, panError } from "./gstin"
-import type { InvoiceContent, Item, Sender } from "./types"
+import type { InvoiceContent, Item, SenderDetails } from "./types"
 
 /** Field names, in the order they appear on the page. The first one gets the cursor. */
 export type FieldKey =
@@ -31,9 +31,9 @@ const REQUIRED_SENDER = [
   "accountNo",
   "ifsc",
   "accountType",
-] as const satisfies readonly (keyof Sender)[]
+] as const satisfies readonly (keyof SenderDetails)[]
 
-export const isSenderComplete = (sender: Sender) => REQUIRED_SENDER.every((key) => sender[key].trim() !== "")
+export const isSenderComplete = (sender: SenderDetails) => REQUIRED_SENDER.every((key) => sender[key].trim() !== "")
 
 /** Everything that stops this invoice from being downloaded. */
 export function findProblems({ client, items }: Pick<InvoiceContent, "client" | "items">): Problem[] {

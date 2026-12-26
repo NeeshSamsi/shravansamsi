@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm"
+import { desc, eq, getTableColumns, sql } from "drizzle-orm"
 import type { PlainDate } from "@/domain/dates"
 import {
   financialYearOf,
@@ -8,7 +8,7 @@ import {
   nextSeq,
   renumber,
 } from "@/domain/invoice-number"
-import type { Client, InvoiceContent, Sender } from "@/domain/types"
+import type { Client, InvoiceContent, Sender, SenderDetails } from "@/domain/types"
 import type { Db } from "./db/client"
 import { invoices } from "./db/schema"
 import { readSettings, senderOf } from "./settings"
@@ -24,7 +24,10 @@ export type Invoice = {
   lastDownloadedAt: Date | null
 }
 
-const contentOf = (row: Row): InvoiceContent => ({
+/** An invoice as it is in lists. */
+export type ListedInvoice = Omit<Invoice, "sender"> & { sender: SenderDetails }
+
+const contentOf = (row: Omit<Row, "sender">): InvoiceContent => ({
   date: row.date,
   currency: row.currency,
   client: { name: row.clientName, address: row.clientAddress, gstin: row.clientGstin, pan: row.clientPan },
@@ -41,7 +44,7 @@ const columnsOf = ({ date, currency, client, items }: InvoiceContent) => ({
   items,
 })
 
-const toInvoice = (row: Row): Invoice => ({
+const toInvoice = <S extends SenderDetails>(row: Omit<Row, "sender"> & { sender: S }) => ({
   id: row.id,
   number: { prefix: row.prefix, fyStart: row.fyStart, seq: row.seq },
   content: contentOf(row),
@@ -51,8 +54,12 @@ const toInvoice = (row: Row): Invoice => ({
 })
 
 /** Newest date first, then the highest number first. */
-export async function listInvoices(db: Db): Promise<Invoice[]> {
-  const rows = await db.select().from(invoices).orderBy(desc(invoices.date), desc(invoices.fyStart), desc(invoices.seq))
+export async function listInvoices(db: Db): Promise<ListedInvoice[]> {
+  const sender = sql<SenderDetails>`${invoices.sender} - 'signature'`.mapWith(invoices.sender)
+  const rows = await db
+    .select({ ...getTableColumns(invoices), sender })
+    .from(invoices)
+    .orderBy(desc(invoices.date), desc(invoices.fyStart), desc(invoices.seq))
   return rows.map(toInvoice)
 }
 

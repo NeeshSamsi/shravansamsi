@@ -141,6 +141,13 @@ describe("reading", () => {
     for (const date of ["2026-12-01", "2026-12-20", "2026-12-20", "2026-11-05"]) await create({ date })
     expect((await listInvoices(test.db)).map((i) => i.number.seq)).toEqual([3, 2, 1, 4])
   })
+  it("leaves the signature out of lists, because it is the biggest part of an invoice", async () => {
+    await writeSettings(test.db, good)
+    const { id } = await create()
+    const { signature, ...details } = (await getInvoice(test.db, id))!.sender
+    expect(signature).not.toBeNull()
+    expect((await listInvoices(test.db))[0]?.sender).toEqual(details)
+  })
   it("finds nothing for an id that isn't one", async () => {
     expect(await getInvoice(test.db, "'; drop table invoices")).toBeNull()
     expect(await getInvoice(test.db, randomUUID())).toBeNull()

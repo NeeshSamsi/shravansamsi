@@ -37,10 +37,8 @@ describe("ready to download", () => {
     expect(check({ items: [item(1, "Lesson", 0)] }).fields).toEqual(["items.1.amount"]))
   it("drops empty rows only", () =>
     expect(filledItems([item(1), item(2, " ", null), item(3, "", 5)]).map((i) => i.id)).toEqual(["1", "3"]))
-  it("needs his own details, apart from SWIFT, links and signature", () => {
-    expect(isSenderComplete({ ...sender, swift: "", website: "", instagram: "", youtube: "", signature: null })).toBe(
-      true,
-    )
+  it("needs his own details, apart from SWIFT and links", () => {
+    expect(isSenderComplete({ ...sender, swift: "", website: "", instagram: "", youtube: "" })).toBe(true)
     expect(isSenderComplete({ ...sender, ifsc: "" })).toBe(false)
   })
   it("knows when nothing has been typed yet", () => {

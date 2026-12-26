@@ -4,7 +4,7 @@ import { expect, it } from "vitest"
 import { testDb } from "../../tests/db"
 import { invoice, sender } from "../../tests/fixtures"
 import { type BackupStore, dumpBackup, restoreBackup, runBackup } from "./backup"
-import { listInvoices, markDownloaded, saveInvoice } from "./invoices"
+import { getInvoice, markDownloaded, saveInvoice } from "./invoices"
 import { readSettings, writeSettings } from "./settings"
 import { user } from "./db/schema"
 
@@ -25,19 +25,25 @@ async function fill() {
   const ids = [randomUUID(), randomUUID()]
   for (const id of ids) await saveInvoice(test.db, id, 0, invoice())
   await markDownloaded(test.db, ids[0]!)
+  return ids
 }
 
 it("comes back exactly as it was, into an empty database only", async () => {
-  await fill()
+  const ids = await fill()
+  const read = async () => ({
+    invoices: await Promise.all(ids.map((id) => getInvoice(test.db, id))),
+    settings: await readSettings(test.db),
+  })
   const { files, store } = memory()
   await runBackup(test.db, store, new Date("2026-12-27T21:10:00Z"))
   const text = files.get("backups/2026-12-27.json")!
-  const before = { invoices: await listInvoices(test.db), settings: await readSettings(test.db) }
+  const before = await read()
+  expect(before.invoices[0]?.sender.signature).toEqual(sender.signature)
 
   await expect(restoreBackup(test.db, text)).rejects.toThrow("already has invoices")
   await test.db.execute(sql`truncate invoices, settings`)
   expect(await restoreBackup(test.db, text)).toEqual({ invoices: 2 })
-  expect({ invoices: await listInvoices(test.db), settings: await readSettings(test.db) }).toEqual(before)
+  expect(await read()).toEqual(before)
   expect(await dumpBackup(test.db)).toBe(text)
 })
 

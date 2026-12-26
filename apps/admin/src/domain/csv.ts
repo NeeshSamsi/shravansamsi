@@ -1,9 +1,9 @@
 import { formatNumber, type InvoiceNumber } from "./invoice-number"
 import { amountInWords, totalOf } from "./money"
 import { filledItems } from "./readiness"
-import type { InvoiceContent, Sender } from "./types"
+import type { InvoiceContent, SenderDetails } from "./types"
 
-export type ExportedInvoice = InvoiceContent & { number: InvoiceNumber; sender: Sender }
+export type ExportedInvoice = InvoiceContent & { number: InvoiceNumber; sender: SenderDetails }
 
 const SENDER_COLUMNS = [
   ["My name", "name"],
