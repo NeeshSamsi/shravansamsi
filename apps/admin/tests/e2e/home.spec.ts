@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { item } from "../fixtures"
+import { invoice, item } from "../fixtures"
 import { client, expect, setToday, test } from "./app"
 
 test("lists invoices by month, with the new one on top", async ({ page, ready }) => {
@@ -108,4 +108,38 @@ test("says so when the export fails", async ({ page, ready }) => {
   await page.getByRole("button", { name: "Export CSV" }).click()
   await expect(page.getByRole("alert").filter({ hasText: "Couldn’t export the CSV" })).toBeVisible()
   await expect(page.getByRole("alert").filter({ hasText: "Check your connection and try again." })).toBeVisible()
+})
+
+test("comes back to the same place in a long list", async ({ page, ready }) => {
+  for (let i = 0; i < 25; i++) await ready.invoice()
+  await page.goto("/")
+  const place = () => page.evaluate(() => Math.round(scrollY))
+  expect(await place()).toBe(0)
+  const link = page.getByRole("link", { name: "Preview SS/005/26-27" })
+  await link.scrollIntoViewIfNeeded()
+  const left = await place()
+  expect(left).toBeGreaterThan(300)
+
+  // Through the preview and the editor, then the Invoices button.
+  await link.click()
+  await page.getByRole("link", { name: "Edit" }).click()
+  await page.getByRole("link", { name: "Invoices" }).click()
+  await expect(link).toBeInViewport()
+  expect(await place()).toBe(left)
+
+  await link.click()
+  await expect(page.getByRole("link", { name: "Invoices" })).toBeVisible()
+  await page.goBack()
+  await expect(link).toBeInViewport()
+  expect(await place()).toBe(left)
+})
+
+test("a page the browser kept is updated where it is, without loading again", async ({ page, ready }) => {
+  const id = await ready.invoice()
+  await page.goto("/")
+  await page.evaluate(() => Object.assign(window, { kept: true }))
+  await ready.put(`/api/invoices/${id}`, { version: 1, content: invoice({ client: client("Renamed Films") }) })
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })))
+  await expect(page.getByRole("row").filter({ hasText: "Renamed Films" })).toBeVisible()
+  expect(await page.evaluate(() => "kept" in window)).toBe(true)
 })

@@ -14,6 +14,7 @@ import { downloadCsv, downloadPdf } from "../files"
 import { pdfDownloaded, pdfFailed } from "../messages"
 import { signOut } from "../sign-in/google"
 import { InvoiceRow, type ListedInvoice, ROW } from "./invoice-row"
+import { KeepPlace } from "./keep-place"
 import { groupByMonth } from "./months"
 
 type HomeProps = {
@@ -72,55 +73,57 @@ export function Home({ invoices, prefix, highest, serverToday }: HomeProps) {
   const nextSeq = (highest[financialYearOf(now)] ?? 0) + 1
   return (
     <>
-      <Frame />
-      <main className="mx-auto max-w-396 px-12 pt-27 pb-20 xl:px-18">
-        <div className="flex items-center justify-between">
-          <h1 className="display text-[72px] font-black">Invoices</h1>
-          <div className="flex gap-3">
-            {invoices.length > 0 && (
-              <Button variant="ghost" icon={Download} loading={exporting} onClick={exportCsv}>
-                Export CSV
+      <KeepPlace>
+        <Frame />
+        <main className="mx-auto max-w-396 px-12 pt-27 pb-20 xl:px-18">
+          <div className="flex items-center justify-between">
+            <h1 className="display text-[72px] font-black">Invoices</h1>
+            <div className="flex gap-3">
+              {invoices.length > 0 && (
+                <Button variant="ghost" icon={Download} loading={exporting} onClick={exportCsv}>
+                  Export CSV
+                </Button>
+              )}
+              <ButtonLink variant="ghost" icon={Settings} href="/settings">
+                Settings
+              </ButtonLink>
+              <Button variant="ghost" icon={LogOut} onClick={signOut}>
+                Sign out
               </Button>
-            )}
-            <ButtonLink variant="ghost" icon={Settings} href="/settings">
-              Settings
-            </ButtonLink>
-            <Button variant="ghost" icon={LogOut} onClick={signOut}>
-              Sign out
-            </Button>
-          </div>
-        </div>
-
-        <div role="table" aria-label="Invoices" className="mt-9">
-          <div role="rowgroup">
-            <div role="row" className={`${ROW} border-light border-b pb-3`}>
-              <span role="columnheader" className={HEADING}>
-                Date
-              </span>
-              <span role="columnheader" className={HEADING}>
-                No.
-              </span>
-              <span role="columnheader" className={HEADING}>
-                Client
-              </span>
-              <span role="columnheader" className={`${HEADING} text-right`}>
-                Amount
-              </span>
-              <span role="columnheader" className="w-[190px] xl:w-auto">
-                <span className="sr-only">Actions</span>
-              </span>
             </div>
           </div>
-          <Months
-            invoices={invoices}
-            now={now}
-            prefix={prefix}
-            nextSeq={nextSeq}
-            onDownload={download}
-            onDelete={askToDelete}
-          />
-        </div>
-      </main>
+
+          <div role="table" aria-label="Invoices" className="mt-9">
+            <div role="rowgroup">
+              <div role="row" className={`${ROW} border-light border-b pb-3`}>
+                <span role="columnheader" className={HEADING}>
+                  Date
+                </span>
+                <span role="columnheader" className={HEADING}>
+                  No.
+                </span>
+                <span role="columnheader" className={HEADING}>
+                  Client
+                </span>
+                <span role="columnheader" className={`${HEADING} text-right`}>
+                  Amount
+                </span>
+                <span role="columnheader" className="w-[190px] xl:w-auto">
+                  <span className="sr-only">Actions</span>
+                </span>
+              </div>
+            </div>
+            <Months
+              invoices={invoices}
+              now={now}
+              prefix={prefix}
+              nextSeq={nextSeq}
+              onDownload={download}
+              onDelete={askToDelete}
+            />
+          </div>
+        </main>
+      </KeepPlace>
       {deleting && (
         <DeleteDialog
           number={formatNumber(deleting.number)}

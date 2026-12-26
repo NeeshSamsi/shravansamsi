@@ -1,13 +1,23 @@
 "use client"
 
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect } from "react"
 
-/** Browsers can bring back an old copy of a page on Back. It could show old amounts, so it is loaded again. */
+/**
+ * Browsers can bring back an old copy of a page on Back, and it could show old amounts. Pages that only show
+ * things are updated where they are. The editor and settings hold what was typed, so they are loaded again.
+ */
 export function FreshOnBack() {
+  const router = useRouter()
+  const path = usePathname()
   useEffect(() => {
-    const reload = (event: PageTransitionEvent) => event.persisted && location.reload()
-    addEventListener("pageshow", reload)
-    return () => removeEventListener("pageshow", reload)
-  }, [])
+    const update = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      if (path === "/" || path.endsWith("/preview")) router.refresh()
+      else location.reload()
+    }
+    addEventListener("pageshow", update)
+    return () => removeEventListener("pageshow", update)
+  }, [router, path])
   return null
 }
